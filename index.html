@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>⚾ 돌경 숫자 야구_자동 플레이(검산용)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --panel: #ffffff; --card: #ffffff; --border: #e2e8f0; --text: #0f172a;
+      --muted: #64748b; --input-bg: #f8fafc; --btn-ghost-bg: #f1f5f9; --history-header: #f8f9fb;
+      --accent: #22c55e; --danger: #ef4444; --info-light: #0ea5e9; --info-dark: #0284c7; --white-text:#e5e7eb;
+    }
+    .dark-mode {
+      --bg:#0f172a; --panel:#1e293b; --card:#0b1220; --border:#334155; --text:#e5e7eb;
+      --muted:#94a3b8; --input-bg:#0a0f1a; --btn-ghost-bg:#0e1526; --history-header:#0e1526;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); display:grid; place-items:center; padding:24px; transition:background-color .3s ease,color .3s ease}
+    .app{width:min(1000px,100%); background:var(--panel); border:1px solid var(--border); border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,0.1); overflow:clip; transition: all .3s ease;}
+    .dark-mode .app{box-shadow:0 20px 60px rgba(0,0,0,.35);}
+    header{padding:18px 22px; display:flex; flex-wrap: wrap; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--border); transition: border-color .3s ease;}
+    h1{margin:0; font-size:clamp(18px,2.6vw,24px)}
+    .header-right { display: flex; align-items: center; gap: 16px; } /* Added for layout consistency */
+    .badges{display:flex; gap:8px; color:var(--muted); font-size:13px}
+    .badge{border:1px solid var(--border); padding:4px 8px; border-radius:999px; background:var(--card); transition: all .3s ease;}
+    .theme-toggle{background:var(--input-bg); border:1px solid var(--border); width:40px; height:40px; border-radius:50%; display:grid; place-items:center; cursor:pointer; font-size:20px; transition: all .3s ease; padding: 0;}
+    .theme-toggle .moon{display:none}
+    .dark-mode .theme-toggle .sun{display:none}
+    .dark-mode .theme-toggle .moon{display:block}
+
+    main{padding:18px; display:grid; gap:14px}
+    .panel{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-top: 14px; transition: all .3s ease;}
+    main .panel:first-child { margin-top: 0; } /* Prevent double margin */
+    .controls-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between}
+    select,input{background:var(--input-bg); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; transition: all .3s ease;}
+    input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); outline: none; }
+    button{border:1px solid var(--border); background:var(--btn-ghost-bg); color:var(--text); padding:10px 12px; border-radius:10px; font-weight:600; cursor:pointer; transition: all .2s ease;}
+    .primary,.info,.danger{color:var(--white-text)}
+    .primary{background:linear-gradient(180deg,#10b981,#059669); border-color:#0e9f6e}
+    .info{background:linear-gradient(180deg,var(--info-light),var(--info-dark)); border-color:#0369a1} /* Added for consistency */
+    .danger{background:linear-gradient(180deg,#ef4444,#dc2626); border-color:#b91c1c}
+    .ghost{background:var(--btn-ghost-bg)}
+    .status-line{color:var(--muted); font-size:14px}
+
+    table{width:100%; border-collapse:collapse}
+    th,td{padding:10px; border-bottom:1px solid var(--border); text-align:center; transition: border-color .3s ease;}
+    thead th{background:var(--history-header); color:var(--muted); font-size:12px; transition: background-color .3s ease, color .3s ease;}
+
+    #group-summary{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+    .group-chip{background:var(--btn-ghost-bg); border:1px solid var(--border); border-radius:999px; padding:6px 10px; font-size:13px; cursor:pointer; color: var(--text); transition: all .3s ease;}
+    .group-chip.active{outline:2px solid #38bdf8; border-color: #38bdf8; color: #38bdf8;} /* Enhanced active state */
+    #possibilities-list{list-style:none; padding:12px 0 0 0; margin:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr)); gap:8px; font-family:'Courier New',monospace}
+    #possibilities-list li{background:var(--btn-ghost-bg); border:1px solid var(--border); border-radius:8px; padding:6px 0; text-align:center; transition: all .3s ease;}
+
+    .toast{position:fixed; inset:auto 16px 16px auto; background:var(--panel); border:1px solid var(--border); color:var(--text); padding:10px 12px; border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,.15); opacity:0; transform:translateY(8px); transition:all .25s ease; pointer-events:none; z-index:10; font-size: 14px;}
+    .dark-mode .toast { box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+    .toast.show{opacity:1; transform:translateY(0)}
+    .table-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; } /* Added missing style */
+    .tag { font-size: 12px; color: var(--muted); border: 1px dashed var(--border); padding: 2px 6px; border-radius: 999px; } /* Added missing tag style */
+
+    @media (max-width: 640px){
+      body{ padding:12px; }
+      .app { border-radius: 12px; }
+      header{ padding: 12px 16px; flex-direction: column; align-items: stretch; gap:10px; }
+      .header-right { justify-content: flex-end; } /* Align theme button right on mobile */
+      .theme-toggle{ align-self:flex-end; width:36px; height:36px; }
+      main { padding: 16px; gap: 12px; }
+      .panel { padding: 12px; margin-top: 12px; }
+      .controls-row{ flex-direction: column; align-items: stretch; gap:12px; }
+      select,input{ font-size:16px; } /* prevent iOS zoom */
+      button { padding: 12px 14px; } /* Slightly larger buttons */
+      .controls-row > div:last-child button { width: 100%; } /* Make control buttons full width */
+      #possibilities-list{ grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap:6px; }
+      #possibilities-list li{ padding:6px 0; font-size:13px; }
+      thead th, table td { white-space: nowrap; font-size: 13px; } /* Adjusted table font size */
+      .app-footer { padding: 12px 16px; }
+    }
+     .app-footer { /* Added footer style */
+       padding: 16px 22px; text-align: center; font-size: 12px;
+       color: var(--muted); border-top: 1px solid var(--border); transition: all .3s; margin-top: 14px;
+     }
+  </style>
+</head>
+<body class="dark-mode"> <div class="app">
+    <header>
+      <div style="display:flex; align-items:center; gap:12px">
+        <h1>⚾ 숫자 야구_자동 플레이(검산용)</h1>
+        <div class="badges">
+          <span class="badge">중복 없음</span>
+          <span class="badge">첫 자리 0 가능</span>
+        </div>
+      </div>
+      <div class="header-right"> <button id="theme-toggle" class="theme-toggle" aria-label="테마 전환"><span class="sun">☀️</span><span class="moon">🌙</span></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="controls-row">
+          <div style="display:flex; align-items:center; gap:8px">
+            <span class="tag">전략</span>
+            <select id="strategy">
+              <option value="minimax" selected>최악 최소 (Minimax)</option>
+              <option value="expectation">기대값 최소 (Average)</option>
+            </select>
+          </div>
+          <div class="status-line">남은 경우의 수: <strong id="possibilities">5040</strong></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <button id="btn-auto" class="primary">시작 ▶</button>
+            <button id="btn-step" class="ghost">한 스텝 ⏭</button>
+            <button id="btn-stop" class="danger">중지 ⏹</button>
+            <button id="btn-reset" class="danger">초기화</button>
+          </div>
+        </div>
+        <div class="controls-row">
+          <div style="display:flex; align-items:center; gap:8px">
+            <span class="tag">디버그</span>
+            <input id="debug-answer" type="text" placeholder="정답 고정 (예: 0217)" maxlength="4" inputmode="numeric" style="letter-spacing:2px">
+            <button id="btn-apply-debug" class="ghost">정답 적용</button>
+            <span id="debug-now" style="color:var(--muted); font-size:12px"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="table-scroll">
+          <table aria-label="기록">
+            <thead><tr><th>#</th><th>추측</th><th>결과</th><th>시간</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="possibilities-panel">
+        <strong>남은 경우의 수 (<span id="possibilities-count-display">0</span>)</strong>
+        <div id="group-summary"></div>
+        <ul id="possibilities-list"></ul>
+        <button id="btn-show-more" class="ghost" style="width:100%; margin-top:12px; display:none;">더 보기 (10개)</button>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      Algorithm based on Knuth, D. E. (1976). The computer as master mind.
+      <i>Journal of Recreational Mathematics, 9</i>(1), 1-6.
+    </footer>
+
+  </div> <div id="toast" class="toast"></div>
+
+  <script>
+    // ===== 토스트 & 테마 (고정) =====
+    const toast = document.querySelector('#toast');
+    function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),1600); }
+    const themeToggle=document.getElementById('theme-toggle');
+    function applyTheme(mode){ document.body.className = (mode==='dark') ? 'dark-mode' : ''; }
+    // Start with dark mode or saved theme
+    function initTheme(){ const saved = localStorage.getItem('theme'); applyTheme(saved || 'dark'); }
+    function toggleTheme(){ const isDark = document.body.classList.contains('dark-mode'); const next = isDark ? 'light' : 'dark'; applyTheme(next); localStorage.setItem('theme', next); }
+    themeToggle.addEventListener('click', toggleTheme);
+    // No need to call initTheme() here, call after DOMContentLoaded
+
+    // ===== DOM =====
+    const tbody=document.getElementById('tbody');
+    const possEl=document.getElementById('possibilities');
+    const groupSummary=document.getElementById('group-summary');
+    const possPanel=document.getElementById('possibilities-panel');
+    const possList=document.getElementById('possibilities-list');
+    const possCount=document.getElementById('possibilities-count-display');
+    const showMoreBtn = document.getElementById('btn-show-more'); // Get showMoreBtn
+
+    const btnAuto=document.getElementById('btn-auto');
+    const btnStep=document.getElementById('btn-step');
+    const btnStop=document.getElementById('btn-stop');
+    const btnReset=document.getElementById('btn-reset');
+    const selStrategy=document.getElementById('strategy');
+    const debugAnswerEl=document.getElementById('debug-answer');
+    const btnApplyDebug=document.getElementById('btn-apply-debug');
+    const debugNow=document.getElementById('debug-now');
+
+    // ===== 상태 =====
+    let allPossibleCodes=[]; let initialPool=[]; let step=0; let selectedGroup=null; let displayedCount=0;
+    const auto={ running:false, paused:false, timer:null, secret:null, delay:600, firstMoveUsed:false };
+
+    // ===== 유틸 =====
+    const pad=(n)=>String(n).padStart(2,'0');
+    const timeNow=()=>{const d=new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+    function genSecret(){ const d=['0','1','2','3','4','5','6','7','8','9']; const p=[]; while(p.length<4){ p.push(d.splice(Math.floor(Math.random()*d.length),1)[0]); } return p.join(''); }
+    function getScore(guess,answer){ let S=0,B=0; for(let i=0;i<4;i++){ if(guess[i]===answer[i]) S++; else if(answer.includes(guess[i])) B++; } return {S,B}; }
+
+    // ===== 5040 생성 =====
+    function generateInitialCodes(){
+      allPossibleCodes=[]; initialPool=[]; step=0; tbody.innerHTML=''; selectedGroup=null; displayedCount=0;
+      for(let i=0;i<10;i++) for(let j=0;j<10;j++){ if(j===i) continue; for(let k=0;k<10;k++){ if(k===i||k===j) continue; for(let l=0;l<10;l++){ if(l===i||l===j||l===k) continue; const c=`${i}${j}${k}${l}`; allPossibleCodes.push(c); initialPool.push(c); }}}
+      updatePossibilitiesUI(false);
+      // Set initial secret if not set by debug
+      if(!auto.secret){ auto.secret=genSecret(); debugNow.textContent=`정답(랜덤): ${auto.secret}`; }
+      else { debugNow.textContent=`정답:${auto.secret}`; } // Show fixed answer if set
+      auto.firstMoveUsed=false;
+    }
+
+    // ===== 그룹/목록 =====
+    function buildGroupCounts(codes){ const cnt=Array(10).fill(0); for(const c of codes) cnt[parseInt(c[0],10)]++; return cnt; }
+    function renderGroupSummary(){ const counts=buildGroupCounts(allPossibleCodes); groupSummary.innerHTML=''; counts.forEach((n,d)=>{ if(n===0) return; const b=document.createElement('button'); b.className='group-chip'+(selectedGroup===String(d)?' active':''); b.textContent=`${d}xxx (${n})`; b.onclick=()=>{ selectedGroup = selectedGroup===String(d)? null : String(d); updatePossibilitiesUI(false); }; groupSummary.appendChild(b); }); }
+    function getCurrentCodes(){ return selectedGroup? allPossibleCodes.filter(c=>c[0]===selectedGroup) : allPossibleCodes; }
+    // Modified updatePossibilitiesUI
+    function updatePossibilitiesUI(showMore = false) {
+        possEl.textContent = possCount.textContent = allPossibleCodes.length;
+        renderGroupSummary(); // Update groups regardless of count
+
+        // Handle panel visibility and list content based on count
+        if (allPossibleCodes.length === 0) {
+            possPanel.style.display = 'none'; // Hide panel if empty
+            return;
+        }
+        possPanel.style.display = 'block'; // Ensure panel is visible
+
+        let list = getCurrentCodes(); // Get filtered or full list
+
+        if (!showMore) {
+            possList.innerHTML = ''; // Clear list only on initial render or filter change
+            displayedCount = 0;
+            list.sort().reverse(); // Sort only when resetting the list view
+        }
+
+        // Decide whether to show list items or the "too many" message
+        if (allPossibleCodes.length > 500 && !selectedGroup && !showMore) {
+             possList.innerHTML = '<li style="grid-column: 1 / -1; text-align: center; color: var(--muted); background: none; border: none; font-size: 13px;">(500개 초과 - 목록 숨김, 그룹 선택)</li>';
+             showMoreBtn.style.display = 'none';
+             return; // Stop here if too many and no group selected
+        }
+
+        // Render list items
+        const startIndex = displayedCount;
+        const endIndex = Math.min(list.length, startIndex + 10);
+        const codesToShow = list.slice(startIndex, endIndex);
+        for (const code of codesToShow) {
+            const li = document.createElement('li');
+            li.textContent = code;
+            possList.appendChild(li);
+        }
+        displayedCount = endIndex;
+
+        // Update "Show More" button
+        if (displayedCount < list.length) {
+            showMoreBtn.style.display = 'block';
+            showMoreBtn.textContent = `더 보기 (${Math.min(10, list.length - displayedCount)}개)`;
+        } else {
+            showMoreBtn.style.display = 'none';
+        }
+    }
+
+
+    // ===== 전략 워커 =====
+    function computeBestGuess(remaining,pool,strategy){
+      return new Promise((resolve)=>{
+        const workerCode = `(${function(){
+          function getScore(guess,answer){ let S=0,B=0; for(let i=0;i<4;i++){ if(guess[i]===answer[i]) S++; else if(answer.includes(guess[i])) B++; } return {S,B}; }
+          self.onmessage=(e)=>{
+            const {remaining,pool,strategy}=e.data;
+            // Optimization: Use remaining if small enough, otherwise initial pool for guesses
+            const searchPool = remaining.length <= 1500 ? remaining : pool; // Use pool for searching guesses
+            let bestGuess='', bestScore = Infinity; // Use single score variable
+
+            for(const guess of searchPool){
+              const buckets=new Map();
+              for(const answer of remaining){ // Check against remaining possibilities
+                const score=getScore(guess,answer); const key=score.S+'S'+score.B+'B';
+                buckets.set(key,(buckets.get(key)||0)+1);
+              }
+
+              let currentScore;
+              if(strategy==='expectation'){
+                let sumSq = 0;
+                for(const count of buckets.values()){ sumSq += count * count; }
+                currentScore = sumSq / remaining.length; // Calculate expectation
+              } else { // Minimax
+                let maxBucket = 0;
+                for(const count of buckets.values()){ if(count > maxBucket) maxBucket=count; }
+                currentScore = maxBucket; // Max bucket size is the score
+              }
+
+              // Tie-breaking: Prefer guesses within remaining possibilities
+              const isRemaining = remaining.includes(guess);
+              // Adjust score slightly to prioritize remaining guesses (lower score is better)
+              if (!isRemaining) currentScore += 0.1; // Small penalty
+
+              if(currentScore < bestScore){
+                bestScore = currentScore;
+                bestGuess = guess;
+              }
+            }
+            self.postMessage(bestGuess);
+          };
+        }.toString()})()`;
+        const worker=new Worker(URL.createObjectURL(new Blob([workerCode],{type:'application/javascript'})));
+        worker.onmessage=(e)=>{ resolve(e.data); worker.terminate(); };
+        worker.postMessage({remaining, pool, strategy});
+      });
+    }
+
+    // ===== 자동 플레이 =====
+    function appendRow(guess,{S,B}){ const tr=document.createElement('tr'); tr.innerHTML=`<td>${++step}</td><td><code>${guess}</code></td><td>${S}S ${B}B</td><td style="color:var(--muted); font-size:12px;">${timeNow()}</td>`; tbody.prepend(tr); }
+    async function autoplayStep(){
+      if(allPossibleCodes.length <= 1){ // Stop if 1 or 0 remaining
+         if (allPossibleCodes.length === 1) showToast(`정답: ${allPossibleCodes[0]}`);
+         else showToast('가능한 답 없음'); // Should not happen with correct logic
+         return false;
+      }
+      let g;
+      if(!auto.firstMoveUsed){
+         g='0123'; // Standard first guess
+         auto.firstMoveUsed=true;
+      } else {
+         btnStep.disabled = true; btnStep.textContent = '계산중...'; // Disable button
+         g = await computeBestGuess(allPossibleCodes, initialPool, selStrategy.value);
+         btnStep.disabled = false; btnStep.textContent = '한 스텝 ⏭'; // Re-enable button
+      }
+      if (!g) { // Handle case where worker returns nothing
+          showToast('최적 추측 계산 실패');
+          return false;
+      }
+      const {S,B}=getScore(g,auto.secret);
+      appendRow(g,{S,B});
+      allPossibleCodes = allPossibleCodes.filter(c=>{ const sc=getScore(g,c); return sc.S===S && sc.B===B; });
+      updatePossibilitiesUI(false);
+      if(S===4 || allPossibleCodes.length === 1){ // Check both conditions
+         const ans=S===4? g : allPossibleCodes[0];
+         showToast(`정답: ${ans} (총 ${step}회)`);
+         return false; // Signal to stop
+      }
+      return true; // Signal to continue
+    }
+
+    async function loopAuto(){ if(!auto.running || auto.paused) return; const cont=await autoplayStep(); if(!cont){ stopAuto(); return; } auto.timer=setTimeout(loopAuto, auto.delay); }
+
+    function startAuto(){ if(auto.running && !auto.paused) return; // Prevent multiple starts
+      if (auto.running && auto.paused) { // Resume logic
+        auto.paused=false; btnAuto.textContent = '일시정지 ⏸'; loopAuto(); return;
+      }
+      // Start logic
+      auto.delay=600; auto.running=true; auto.paused=false; btnAuto.textContent='일시정지 ⏸';
+      if(!auto.secret){ auto.secret=genSecret(); debugNow.textContent=`정답(랜덤): ${auto.secret}`; }
+      loopAuto();
+    }
+    function pauseAuto(){ if(!auto.running || auto.paused) return; auto.paused=true; clearTimeout(auto.timer); btnAuto.textContent = '재개 ▶'; }
+    function stopAuto(){ if(!auto.running) return; auto.running=false; auto.paused=false; clearTimeout(auto.timer); btnAuto.textContent='시작 ▶'; showToast('중지'); }
+    async function oneStep(){ if(auto.running && !auto.paused){ showToast('자동 진행 중에는 한 스텝 불가'); return; } if (allPossibleCodes.length <=1) return; await autoplayStep(); } // Added check
+
+    // ===== 이벤트 =====
+    btnAuto.addEventListener('click', ()=>{ if(!auto.running || auto.paused) startAuto(); else pauseAuto(); });
+    btnStep.addEventListener('click', oneStep);
+    btnStop.addEventListener('click', stopAuto);
+    btnReset.addEventListener('click', ()=>{ stopAuto(); auto.secret=null; debugAnswerEl.value = ''; /* Clear debug input */ generateInitialCodes(); showToast('초기화 완료'); });
+    btnApplyDebug.addEventListener('click', ()=>{
+        const a=debugAnswerEl.value.trim();
+        if(/^\d{4}$/.test(a) && new Set(a).size===4){
+            auto.secret=a; debugNow.textContent=`정답:${a}`; showToast('정답 고정 적용'); stopAuto(); generateInitialCodes(); // Reset with new secret
+        } else {
+            showToast('유효하지 않은 정답 형식'); auto.secret=genSecret(); debugNow.textContent=`정답(랜덤): ${auto.secret}`;
+        }
+     });
+    showMoreBtn.addEventListener('click', ()=>updatePossibilitiesUI(true)); // Use showMoreBtn variable
+
+    // ===== 시작 =====
+    document.addEventListener('DOMContentLoaded', () => {
+        initTheme(); // Initialize theme after DOM ready
+        generateInitialCodes(); // Initialize codes
+    });
+  </script>
+</body>
+</html>
